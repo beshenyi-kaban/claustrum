@@ -1,0 +1,19 @@
+!++
+! ASTDEF.REQ -- Asynchronous System Trap (AST) control block.
+!
+! Queued onto the target process's AST queue by DLM$DCL_AST. Handed off to
+! $DCLAST in the caller's previous (or specified) access mode.
+!--
+
+MACRO
+    ACB$L_FLINK    = 0,  0, 32, 0 %,
+    ACB$L_BLINK    = 4,  0, 32, 0 %,
+    ACB$L_PID      = 8,  0, 32, 0 %,
+    ACB$L_AST      = 12, 0, 32, 0 %,
+    ACB$L_ASTPRM   = 16, 0, 32, 0 %,
+    ACB$B_RMOD     = 20, 0, 8,  0 %,   ! requestor mode (low 2 bits)
+    ACB$B_KIND     = 21, 0, 8,  0 %,   ! 0=cmp 1=blk
+    ACB$W_FILL     = 22, 0, 16, 0 %,
+    ACB$L_LKB      = 24, 0, 32, 0 %,
+    ACB$L_LKSB     = 28, 0, 32, 0 %,
+    ACB$K_LENGTH   = 32 %;

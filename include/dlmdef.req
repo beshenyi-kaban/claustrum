@@ -1,0 +1,88 @@
+!++
+! DLMDEF.REQ -- Common definitions for the CLAUSTRUM distributed lock manager.
+!
+! Included (via REQUIRE) by every BLISS-32 module in the library and by
+! consumers of the public DLM$ entry points. Defines status codes, lock
+! modes, flag bits, structure sizes and the cluster message opcodes.
+!--
+
+LITERAL
+    !
+    ! Lock modes. Values follow the OpenVMS LCK$K_* convention (NL=0..EX=5)
+    ! so that the compatibility matrix can be indexed directly.
+    !
+    DLM$K_NLMODE  = 0,        ! null
+    DLM$K_CRMODE  = 1,        ! concurrent read
+    DLM$K_CWMODE  = 2,        ! concurrent write
+    DLM$K_PRMODE  = 3,        ! protected read
+    DLM$K_PWMODE  = 4,        ! protected write
+    DLM$K_EXMODE  = 5,        ! exclusive
+    DLM$K_MAXMODE = 5;
+
+LITERAL
+    !
+    ! ENQ/DEQ flag bits. Mirrors the VMS LCK$M_* constants where
+    ! reasonable; bits beyond bit 15 are CLAUSTRUM extensions.
+    !
+    DLM$M_VALBLK    = %X'0001',   ! caller-supplied lock value block
+    DLM$M_CONVERT   = %X'0002',   ! convert an existing lock
+    DLM$M_NOQUEUE   = %X'0004',   ! fail rather than queue
+    DLM$M_SYNCSTS   = %X'0008',   ! return SS$_SYNCH if granted immediately
+    DLM$M_SYSTEM    = %X'0010',   ! system lock (cannot be cancelled)
+    DLM$M_NODLCKBLK = %X'0020',   ! exclude from deadlock search
+    DLM$M_NODLCKWT  = %X'0040',   ! never block deadlock victims
+    DLM$M_EXPEDITE  = %X'0080',   ! bypass conversion queue (NL only)
+    DLM$M_QUECVT    = %X'0100',   ! queue conversion behind waiters
+    DLM$M_INVVALBLK = %X'0200',   ! invalidate the LVB on dequeue
+    DLM$M_DEQALL    = %X'0400';   ! dequeue every lock for the process
+
+LITERAL
+    !
+    ! Status codes. Low bit set => success, per VMS convention.
+    !
+    DLM$_NORMAL     = %X'00000001',
+    DLM$_SYNCH      = %X'00000009',
+    DLM$_NOTQUEUED  = %X'00000823',
+    DLM$_DEADLOCK   = %X'0000082B',
+    DLM$_VALNOTVALID= %X'00000833',
+    DLM$_CANCEL     = %X'0000083B',
+    DLM$_ABORT      = %X'00000844',   ! lock aborted by recovery
+    DLM$_BADPARAM   = %X'00000014',
+    DLM$_NOQUORUM   = %X'00000854',
+    DLM$_NOTMASTER  = %X'0000085C',
+    DLM$_TIMEOUT    = %X'00000864',
+    DLM$_INSFMEM    = %X'00000124';
+
+LITERAL
+    !
+    ! Sizes / limits.
+    !
+    DLM$K_LVBSIZE      = 16,    ! lock value block, octets
+    DLM$K_RESNAMSIZE   = 31,    ! max resource-name length
+    DLM$K_HASHTBLSIZE  = 1024,  ! resource hash slots (must be power of 2)
+    DLM$K_HASHMASK     = 1023,
+    DLM$K_MAXNODES     = 96,    ! cluster cap
+    DLM$K_TRACESIZE    = 4096;  ! circular trace entries
+
+LITERAL
+    !
+    ! Cluster message opcodes (SCS).
+    !
+    DLM$K_MSG_ENQ      =  1,
+    DLM$K_MSG_ENQACK   =  2,
+    DLM$K_MSG_DEQ      =  3,
+    DLM$K_MSG_DEQACK   =  4,
+    DLM$K_MSG_BLKAST   =  5,
+    DLM$K_MSG_CMPAST   =  6,
+    DLM$K_MSG_GRANT    =  7,
+    DLM$K_MSG_LVBUPD   =  8,
+    DLM$K_MSG_DLCKPRB  =  9,    ! deadlock probe
+    DLM$K_MSG_DLCKVIC  = 10,    ! deadlock victim notification
+    DLM$K_MSG_REBUILD  = 11,
+    DLM$K_MSG_REBDONE  = 12,
+    DLM$K_MSG_PING     = 13;
+
+REQUIRE 'CLAUSTRUM_DIR:[INCLUDE]LKBDEF.REQ';
+REQUIRE 'CLAUSTRUM_DIR:[INCLUDE]RSBDEF.REQ';
+REQUIRE 'CLAUSTRUM_DIR:[INCLUDE]ASTDEF.REQ';
+REQUIRE 'CLAUSTRUM_DIR:[INCLUDE]MSGDEF.REQ';

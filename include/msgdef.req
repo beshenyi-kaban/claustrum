@@ -1,0 +1,25 @@
+!++
+! MSGDEF.REQ -- Cluster (SCS) message format.
+!
+! Wire format is little-endian (Alpha/Itanium/x86-64). VAX hosts byte-swap
+! on receive; see DLM_XCM for the conversion routines.
+!--
+
+MACRO
+    MSG$L_OPCODE   = 0,  0, 32, 0 %,
+    MSG$L_SRCNODE  = 4,  0, 32, 0 %,
+    MSG$L_DSTNODE  = 8,  0, 32, 0 %,
+    MSG$L_LKID     = 12, 0, 32, 0 %,
+    MSG$L_REMID    = 16, 0, 32, 0 %,
+    MSG$L_SEQ      = 20, 0, 32, 0 %,
+    MSG$L_FLAGS    = 24, 0, 32, 0 %,
+    MSG$B_GRMODE   = 28, 0, 8,  0 %,
+    MSG$B_RQMODE   = 29, 0, 8,  0 %,
+    MSG$B_NAMLEN   = 30, 0, 8,  0 %,
+    MSG$B_VALID    = 31, 0, 8,  0 %,
+    MSG$L_LVBSEQ   = 32, 0, 32, 0 %,
+    MSG$L_STATUS   = 36, 0, 32, 0 %,
+    MSG$T_NAME     = 40, 0, 0,  0 %,   ! 32 bytes
+    MSG$T_LVB      = 72, 0, 0,  0 %,   ! 16 bytes
+    MSG$L_CRC      = 88, 0, 32, 0 %,   ! CRC-32 of preceding bytes
+    MSG$K_LENGTH   = 92 %;

@@ -1,0 +1,40 @@
+!++
+! LKBDEF.REQ -- Lock Block (LKB) layout.
+!
+! One LKB per outstanding $ENQ. Linked into the granted, conversion or
+! waiting queue of the parent RSB and into the per-process lock-id table.
+!--
+
+MACRO
+    LKB$L_FLINK   = 0, 0, 32, 0 %,    ! queue forward link
+    LKB$L_BLINK   = 4, 0, 32, 0 %,    ! queue back link
+    LKB$L_RSB     = 8, 0, 32, 0 %,    ! parent RSB
+    LKB$L_PID     = 12, 0, 32, 0 %,   ! requesting process id
+    LKB$L_LKID    = 16, 0, 32, 0 %,   ! lock id (handle)
+    LKB$L_PARENT  = 20, 0, 32, 0 %,   ! parent lock id (sub-locks)
+    LKB$B_GRMODE  = 24, 0, 8,  0 %,   ! granted mode
+    LKB$B_RQMODE  = 25, 0, 8,  0 %,   ! requested mode
+    LKB$B_STATE   = 26, 0, 8,  0 %,   ! queue state
+    LKB$B_ACMODE  = 27, 0, 8,  0 %,   ! caller's access mode
+    LKB$L_FLAGS   = 28, 0, 32, 0 %,   ! DLM$M_* flags
+    LKB$L_BLKAST  = 32, 0, 32, 0 %,   ! blocking AST routine
+    LKB$L_BLKPRM  = 36, 0, 32, 0 %,   ! blocking AST parameter
+    LKB$L_CMPAST  = 40, 0, 32, 0 %,   ! completion AST routine
+    LKB$L_CMPPRM  = 44, 0, 32, 0 %,   ! completion AST parameter
+    LKB$L_LKSB    = 48, 0, 32, 0 %,   ! caller's lock status block
+    LKB$L_NODE    = 52, 0, 32, 0 %,   ! requesting node id
+    LKB$L_REMID   = 56, 0, 32, 0 %,   ! remote LKB id (if proxy)
+    LKB$L_SEQ     = 60, 0, 32, 0 %,   ! generation/sequence
+    LKB$L_DLCKMRK = 64, 0, 32, 0 %,   ! deadlock walk mark
+    LKB$L_TIMEO   = 68, 0, 32, 0 %,   ! timeout deadline (TICKS)
+    LKB$K_LENGTH  = 72 %;
+
+LITERAL
+    !
+    ! LKB$B_STATE values.
+    !
+    LKB$K_ST_GRANTED  = 1,
+    LKB$K_ST_CONVERT  = 2,
+    LKB$K_ST_WAITING  = 3,
+    LKB$K_ST_PENDING  = 4,    ! cross-node request outstanding
+    LKB$K_ST_CANCEL   = 5;

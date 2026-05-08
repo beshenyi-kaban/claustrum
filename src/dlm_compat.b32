@@ -1,0 +1,99 @@
+MODULE DLM_COMPAT (IDENT = 'V01-004',
+                   ADDRESSING_MODE (EXTERNAL = GENERAL)) =
+BEGIN
+!++
+! DLM_COMPAT -- Lock-mode compatibility & conversion grant logic.
+!
+! The compatibility table is indexed [held, requested]. A 1 means the
+! requested mode may be granted while the held mode is still held by
+! another lock; a 0 means the requested mode must wait.
+!
+! See README.md for the human-readable matrix.
+!--
+
+LIBRARY 'SYS$LIBRARY:STARLET';
+REQUIRE 'CLAUSTRUM_DIR:[INCLUDE]DLMDEF.REQ';
+
+GLOBAL ROUTINE DLM$COMPAT_CHECK : NOVALUE = 0;
+GLOBAL ROUTINE DLM$CAN_GRANT    : NOVALUE = 0;
+
+!
+! 6x6 compatibility table, row-major. Entry (h,r) = COMPAT_TBL[h*6 + r].
+!
+OWN
+    COMPAT_TBL : VECTOR [36, BYTE] INITIAL (
+        ! req:  NL CR CW PR PW EX
+        BYTE(   1, 1, 1, 1, 1, 1),   ! held = NL
+        BYTE(   1, 1, 1, 1, 1, 0),   ! held = CR
+        BYTE(   1, 1, 1, 1, 0, 0),   ! held = CW
+        BYTE(   1, 1, 0, 1, 0, 0),   ! held = PR
+        BYTE(   1, 1, 0, 0, 0, 0),   ! held = PW
+        BYTE(   1, 0, 0, 0, 0, 0)    ! held = EX
+    );
+
+GLOBAL ROUTINE DLM$COMPAT_CHECK (HELD_MODE, REQ_MODE) =
+!++
+! Return 1 if a lock at HELD_MODE may co-exist with a lock at REQ_MODE on
+! the same resource, 0 otherwise.
+!--
+BEGIN
+    IF .HELD_MODE GTRU DLM$K_MAXMODE OR .REQ_MODE GTRU DLM$K_MAXMODE
+    THEN RETURN 0;
+    RETURN .COMPAT_TBL[.HELD_MODE*6 + .REQ_MODE]
+END;
+
+GLOBAL ROUTINE DLM$CAN_GRANT (RSB, LKB) =
+!++
+! Decide whether the request described by LKB is compatible with every
+! lock currently on the granted queue of RSB. Used both at $ENQ time and
+! when scanning the conversion queue.
+!--
+BEGIN
+    LOCAL CUR, OK;
+
+    OK = 1;
+    CUR = .RSB[RSB$L_GRQFL];
+    !
+    ! Walk the granted queue. The queue is a self-relative doubly-linked
+    ! list rooted at RSB$L_GRQFL/RSB$L_GRQBL.
+    !
+    WHILE .CUR NEQ RSB[RSB$L_GRQFL] DO
+    BEGIN
+        IF .CUR EQL .LKB
+        THEN
+            !
+            ! Skip the LKB being converted; it does not conflict with itself.
+            !
+            CUR = .CUR[LKB$L_FLINK]
+        ELSE
+        BEGIN
+            IF NOT DLM$COMPAT_CHECK (.CUR[LKB$B_GRMODE], .LKB[LKB$B_RQMODE])
+            THEN
+            BEGIN
+                OK = 0;
+                EXITLOOP
+            END;
+            CUR = .CUR[LKB$L_FLINK]
+        END
+    END;
+
+    !
+    ! For non-QUECVT converters, also check that the new mode is at least
+    ! compatible with the head of the conversion queue; otherwise we'd
+    ! starve waiters that are stuck behind us.
+    !
+    IF .OK AND (.LKB[LKB$L_FLAGS] AND DLM$M_QUECVT) EQL 0
+    THEN
+    BEGIN
+        CUR = .RSB[RSB$L_CVQFL];
+        IF .CUR NEQ RSB[RSB$L_CVQFL]
+        THEN IF NOT DLM$COMPAT_CHECK (.LKB[LKB$B_RQMODE],
+                                       .CUR[LKB$B_RQMODE])
+             THEN OK = 0
+    END;
+
+    RETURN .OK
+END;
+
+END
+ELUDOM
